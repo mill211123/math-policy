@@ -1,0 +1,29 @@
+# 곱곱곱 랭킹 서버(Supabase) 깨우기
+# Supabase 무료 요금제는 일주일 동안 요청이 없으면 프로젝트를 일시 정지해서 랭킹이 멈춥니다.
+# 하루 한 번 랭킹 표를 1줄만 읽어서 "사용 중"으로 유지합니다.
+# 앱에 들어 있는 공개용(publishable) 키만 씁니다. 비밀 키(service_role)는 절대 넣지 않습니다.
+# 참고: 공개 저장소의 예약 작업은 저장소에 60일 동안 변경이 없으면 GitHub 가 자동으로 꺼 버립니다.
+#       꺼지기 전에 GitHub 가 메일로 알려 주니, 그때 Actions 탭에서 다시 켜 주세요.
+
+name: keep-supabase-awake
+
+on:
+  schedule:
+    - cron: '17 3 * * *' # 매일 03:17 UTC (한국 시간 12:17)
+  workflow_dispatch: # Actions 탭에서 손으로도 돌릴 수 있습니다.
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 랭킹 표 1줄 읽기
+        env:
+          SUPABASE_URL: https://vozvkdgpglpyhodxlzer.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_v9iWJKcDFhxc9vg-dEfNjQ_WhUihkBj
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 \
+            "$SUPABASE_URL/rest/v1/gugu_scores?select=id&limit=1" \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY")
+          echo "응답 코드: $code"
+          # 200 이 아니면(서버가 이미 멈췄거나 주소가 바뀜) 작업을 실패로 표시해서 GitHub 가 메일로 알려 주게 합니다.
+          test "$code" = "200"
